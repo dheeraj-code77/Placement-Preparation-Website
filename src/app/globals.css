@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Career Catalyst accent tokens */
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-cobalt: var(--cobalt);
+  --color-cobalt-deep: var(--cobalt-deep);
+  --color-teal: var(--teal);
+  --color-ochre: var(--ochre);
+  --color-coral: var(--coral);
+}
+
+:root {
+  --radius: 0.875rem;
+  --background: #f7f6f1; /* soft cool ivory */
+  --foreground: #232838; /* deep charcoal-navy ink */
+  --ink: #232838;
+  --ink-soft: #5d6575;
+  --card: #ffffff;
+  --card-foreground: #232838;
+  --popover: #ffffff;
+  --popover-foreground: #232838;
+  --primary: #1e3a8a; /* deep cobalt - primary action */
+  --primary-foreground: #f7f6f1;
+  --cobalt: #1e3a8a;
+  --cobalt-deep: #17307a;
+  --teal: #0e7c74; /* muted teal accent */
+  --ochre: #b45309; /* restrained warm amber */
+  --coral: #c0564f; /* restrained coral */
+  --secondary: #efece3;
+  --secondary-foreground: #38404f;
+  --muted: #efece3;
+  --muted-foreground: #5d6575;
+  --accent: #e6f0ee;
+  --accent-foreground: #0b5f5a;
+  --destructive: #b3423c;
+  --border: #ddd9cc;
+  --input: #ddd9cc;
+  --ring: #1e3a8a;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  ::selection {
+    background-color: color-mix(in srgb, var(--cobalt) 14%, transparent);
+  }
+}
+
+@layer utilities {
+  .scroll-slim {
+    scrollbar-width: thin;
+    scrollbar-color: #d3cfc0 transparent;
+  }
+  .scroll-slim::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scroll-slim::-webkit-scrollbar-thumb {
+    background: #d3cfc0;
+    border-radius: 9999px;
+  }
+  .scroll-slim::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}

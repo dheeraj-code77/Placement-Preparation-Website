@@ -1,0 +1,81 @@
+// Career Catalyst - Disha Placement Cell, IIT Patna
+// Quiz platform database schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Programme {
+  id       Int      @id @default(autoincrement())
+  slug     String   @unique
+  name     String
+  category String // common | technical | management
+  blurb    String   @default("")
+  modules  Module[]
+}
+
+model Module {
+  id          Int           @id @default(autoincrement())
+  slug        String        @unique
+  title       String
+  description String        @default("")
+  order       Int           @default(0)
+  programmeId Int
+  programme   Programme     @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  questions   Question[]
+  attempts    QuizAttempt[]
+
+  @@index([programmeId])
+}
+
+model Question {
+  id            Int             @id @default(autoincrement())
+  moduleId      Int
+  module        Module          @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  questionText  String
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  correctOption Int // 0-3 index into optionA..optionD
+  explanation   String
+  difficulty    String // INTERMEDIATE | ADVANCED | EXPERT
+  answers       AttemptAnswer[]
+
+  @@index([moduleId])
+}
+
+model QuizAttempt {
+  id              Int             @id @default(autoincrement())
+  programmeId     Int
+  moduleId        Int
+  module          Module          @relation(fields: [moduleId], references: [id])
+  score           Int
+  correctCount    Int
+  incorrectCount  Int
+  unansweredCount Int
+  totalQuestions  Int
+  submittedAt     DateTime        @default(now())
+  answers         AttemptAnswer[]
+
+  @@index([moduleId])
+  @@index([submittedAt])
+}
+
+model AttemptAnswer {
+  id             Int         @id @default(autoincrement())
+  attemptId      Int
+  attempt        QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId     Int
+  question       Question    @relation(fields: [questionId], references: [id])
+  selectedOption Int? // null = unanswered
+  isCorrect      Boolean
+
+  @@index([attemptId])
+  @@index([questionId])
+}
