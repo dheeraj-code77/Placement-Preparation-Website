@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import {
@@ -15,8 +15,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { Skeleton } from "@/components/ui/skeleton"
-import { apiGet, apiPost } from "@/lib/api"
+import { createQuiz, gradeQuiz } from "@/lib/static-quiz"
 import type { QuizResponse, SubmitResult } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { DifficultyChip, ErrorCard } from "./ui-bits"
@@ -31,55 +30,37 @@ const POSITION_LETTERS = ["A", "B", "C", "D"]
 
 export function QuizView({ moduleSlug, onExit, onComplete }: Props) {
   const [fetchKey, setFetchKey] = useState(0)
-  const [phase, setPhase] = useState<"loading" | "error" | "active">("loading")
-  const [quiz, setQuiz] = useState<QuizResponse | null>(null)
-  const [errorMsg, setErrorMsg] = useState("")
+  const { quiz, errorMsg } = useMemo(() => {
+    try {
+      return { quiz: createQuiz(moduleSlug), errorMsg: "" }
+    } catch (error) {
+      return {
+        quiz: null,
+        errorMsg: error instanceof Error ? error.message : "Failed to load the quiz.",
+      }
+    }
+  }, [moduleSlug, fetchKey])
   const [answers, setAnswers] = useState<Record<number, number>>({})
   const [current, setCurrent] = useState(0)
-  const [secondsLeft, setSecondsLeft] = useState(0)
+  const [secondsLeft, setSecondsLeft] = useState(quiz?.durationSeconds ?? 0)
   const [submitting, setSubmitting] = useState(false)
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false)
   const [confirmExitOpen, setConfirmExitOpen] = useState(false)
   const submittedRef = useRef(false)
   const autoFiredRef = useRef(false)
 
-  // Fetch a fresh attempt (questions and option order are shuffled server-side).
+  // Reset one-shot guards when a fresh local attempt is built.
   useEffect(() => {
-    let cancelled = false
     submittedRef.current = false
     autoFiredRef.current = false
-    apiGet<QuizResponse>(`/api/quiz?module=${encodeURIComponent(moduleSlug)}`)
-      .then((data) => {
-        if (cancelled) return
-        setQuiz(data)
-        setAnswers({})
-        setCurrent(0)
-        setSecondsLeft(data.durationSeconds)
-        setPhase("active")
-      })
-      .catch((error) => {
-        if (cancelled) return
-        setErrorMsg(error instanceof Error ? error.message : "Failed to load the quiz.")
-        setPhase("error")
-      })
-    return () => {
-      cancelled = true
-    }
   }, [moduleSlug, fetchKey])
 
-  const submit = useCallback(async () => {
+  const submit = useCallback(() => {
     if (!quiz || submittedRef.current || submitting) return
     submittedRef.current = true
     setSubmitting(true)
     try {
-      const payload = {
-        module: quiz.module.slug,
-        answers: quiz.questions.map((q) => ({
-          questionId: q.id,
-          selectedOption: answers[q.id] !== undefined ? answers[q.id] : null,
-        })),
-      }
-      const result = await apiPost<SubmitResult>("/api/quiz/submit", payload)
+      const result: SubmitResult = gradeQuiz(quiz, answers)
       onComplete(result, quiz.programme.name)
     } catch (error) {
       submittedRef.current = false
@@ -94,28 +75,28 @@ export function QuizView({ moduleSlug, onExit, onComplete }: Props) {
 
   // Countdown timer.
   useEffect(() => {
-    if (phase !== "active" || submitting) return
+    if (!quiz || submitting) return
     const id = setInterval(() => {
       setSecondsLeft((s) => (s > 0 ? s - 1 : 0))
     }, 1000)
     return () => clearInterval(id)
-  }, [phase, submitting])
+  }, [quiz, submitting])
 
   // Auto-submit (once) when the countdown reaches zero.
   useEffect(() => {
-    if (phase !== "active" || !quiz || secondsLeft !== 0 || autoFiredRef.current) return
+    if (!quiz || secondsLeft !== 0 || autoFiredRef.current) return
     autoFiredRef.current = true
     const id = setTimeout(() => {
       if (submittedRef.current) return
       toast.info("Time is up - your attempt was submitted automatically.")
-      void submit()
+      submit()
     }, 0)
     return () => clearTimeout(id)
-  }, [phase, quiz, secondsLeft, submit])
+  }, [quiz, secondsLeft, submit])
 
   // Arrow-key navigation between questions.
   useEffect(() => {
-    if (phase !== "active") return
+    if (!quiz) return
     const handler = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
         return
@@ -129,7 +110,7 @@ export function QuizView({ moduleSlug, onExit, onComplete }: Props) {
     }
     window.addEventListener("keydown", handler)
     return () => window.removeEventListener("keydown", handler)
-  }, [phase, quiz])
+  }, [quiz])
 
   const total = quiz?.questions.length ?? 0
   const answeredCount = Object.keys(answers).length
@@ -149,34 +130,17 @@ export function QuizView({ moduleSlug, onExit, onComplete }: Props) {
     if (unanswered > 0) {
       setConfirmSubmitOpen(true)
     } else {
-      void submit()
+      submit()
     }
   }
 
-  if (phase === "loading") {
-    return (
-      <div
-        className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8 sm:px-6"
-        aria-busy="true"
-        aria-label="Loading quiz"
-      >
-        <Skeleton className="h-40 rounded-3xl bg-ink/5" />
-        <Skeleton className="mt-5 h-72 rounded-3xl bg-ink/5" />
-        <Skeleton className="mt-5 h-20 rounded-3xl bg-ink/5" />
-      </div>
-    )
-  }
-
-  if (phase === "error" || !quiz || !question) {
+  if (!quiz || !question) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8 sm:px-6">
         <ErrorCard
           title="Could not load this quiz"
           message={errorMsg || "The quiz could not be loaded."}
-          onRetry={() => {
-            setPhase("loading")
-            setFetchKey((k) => k + 1)
-          }}
+          onRetry={() => setFetchKey((key) => key + 1)}
         />
       </div>
     )

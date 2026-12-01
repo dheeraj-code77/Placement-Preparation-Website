@@ -4,7 +4,7 @@ import { useState } from "react"
 import { AlertCircle, ArrowRight, Briefcase, Code2, Download, Loader2, Users } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { downloadPdf } from "@/lib/api"
+import { downloadPdf } from "@/lib/static-download"
 import type { Category } from "@/lib/types"
 import { cn } from "@/lib/utils"
 

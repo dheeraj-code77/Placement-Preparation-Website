@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { apiGet } from "@/lib/api"
+import { getMeta } from "@/lib/static-quiz"
 import type { Category, MetaResponse, SubmitResult } from "@/lib/types"
 import { HomeView } from "./home-view"
 import { ModuleSelectView } from "./module-select-view"
@@ -40,37 +40,17 @@ interface MetaState {
 
 export function QuizApp() {
   const [view, setView] = useState<View>({ kind: "home" })
-  const [metas, setMetas] = useState<Partial<Record<Category, MetaState>>>({})
+  const [metas, setMetas] = useState<Partial<Record<Category, MetaState>>>(() => ({
+    common: { data: getMeta("common"), loading: false },
+    technical: { data: getMeta("technical"), loading: false },
+    management: { data: getMeta("management"), loading: false },
+  }))
   const [attempt, setAttempt] = useState(0)
 
-  const loadMeta = useCallback(async (category: Category) => {
-    setMetas((prev) => ({
-      ...prev,
-      [category]: { ...prev[category], loading: true, error: undefined },
-    }))
-    try {
-      const data = await apiGet<MetaResponse>(`/api/meta?category=${category}`)
-      setMetas((prev) => ({ ...prev, [category]: { data, loading: false } }))
-    } catch (error) {
-      setMetas((prev) => ({
-        ...prev,
-        [category]: {
-          loading: false,
-          error: error instanceof Error ? error.message : "Failed to load.",
-        },
-      }))
-    }
+  const loadMeta = useCallback((category: Category) => {
+    const data: MetaResponse = getMeta(category)
+    setMetas((prev) => ({ ...prev, [category]: { data, loading: false } }))
   }, [])
-
-  // Fetch structure data for whichever category the active view needs.
-  useEffect(() => {
-    if (view.kind === "home") return
-    const category = view.category
-    const state = metas[category]
-    if (!state?.data && !state?.loading && !state?.error) {
-      void loadMeta(category)
-    }
-  }, [view, metas, loadMeta])
 
   // Return to the top whenever the view (or a fresh attempt) begins.
   useEffect(() => {
@@ -100,7 +80,7 @@ export function QuizApp() {
             error={metas[view.category]?.error}
             onSelect={(slug) => setView({ kind: "module-select", category: view.category, programme: slug })}
             onBack={() => setView({ kind: "home" })}
-            onRetry={() => void loadMeta(view.category)}
+            onRetry={() => loadMeta(view.category)}
           />
         )}
 
@@ -125,7 +105,7 @@ export function QuizApp() {
                 ? setView({ kind: "home" })
                 : setView({ kind: "programme-select", category: view.category })
             }
-            onRetry={() => void loadMeta(view.category)}
+            onRetry={() => loadMeta(view.category)}
           />
         )}
 

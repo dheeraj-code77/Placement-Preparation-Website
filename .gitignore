@@ -52,9 +52,9 @@ prompt
 server.log
 # Skills directory
 /skills/
-# Local SQLite database (recreate with db:push and db:seed)
-/db/*.db
-/db/*.db-journal
+.vercel
 
-# Keep the safe environment template in Git
-!.env.example
+# Local database files (not used by the static app)
+*.db
+*.sqlite
+*.sqlite3

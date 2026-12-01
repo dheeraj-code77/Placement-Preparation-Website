@@ -1,258 +1,126 @@
-# Career Catalyst - Placement Preparation Website
+# Placement Preparation Website
 
-A full-stack placement preparation platform for **Career Catalyst, Disha Placement Cell, Student Technical Council, IIT Patna**. The application provides Common, Technical and Management placement quizzes for multiple academic programmes, with server-side scoring and downloadable question-bank PDFs.
+A placement preparation platform for Career Catalyst, Disha Placement Cell, Student Technical Council, IIT Patna. It provides structured practice quizzes and question-bank downloads for Common Placement Preparation, Technical Programmes and Management Programmes.
 
-## Features and Functionality
+## Features
 
-- Three quiz categories: Common Placement, Technical Placement and Management Placement
-- Programme selection for AICS, CSDA, MTech, BBA and MBA
-- Module-based quiz navigation and progress tracking
-- Answer selection, Previous/Next navigation and quiz submission
-- Server-side answer validation and attempt result calculation
-- Result summaries, answer review, explanations and quiz retakes
-- Three category-specific question-bank PDF downloads
-- Responsive layouts for desktop, tablet and mobile
-- Seeded Prisma/SQLite database for local development
+- Three quiz categories with all existing questions and explanations
+- Programme- and module-specific quiz selection
+- Shuffled questions and answer options for each attempt
+- Timed quizzes with progress, Previous/Next navigation and question palette
+- In-browser answer checking, score calculation and answer review
+- Correct, incorrect and unanswered counts, explanations and quiz retakes
+- Three full question-bank PDFs generated from the existing bank during build
+- Responsive design for mobile and desktop
+- Fully static export; no API server, database, or runtime credentials
 
-## Supported Academic Programmes
+## Quiz Categories
 
-| Category | Programme | Slug |
-|---|---|---|
-| Common | All programmes | `all` |
-| Technical | BS in Artificial Intelligence and Cyber Security (AICS) | `aics` |
-| Technical | BS in Computer Science and Data Analytics (CSDA) | `csda` |
-| Technical | Master of Technology (MTech) | `mtech` |
-| Management | Bachelor of Business Administration (BBA) | `bba` |
-| Management | Master of Business Administration (MBA) | `mba` |
-
-## Quiz Modules
-
-The application contains 43 modules organised across all programme paths:
-
-- **Common:** Quantitative Aptitude, Verbal Ability, Communication, GD & Speaking, Resume & Branding, HR Interview, Corporate Etiquette, Common Technical Concepts and Common Assessments
-- **AICS:** Programming, DSA, Core CS, AI/ML, Cyber Security, and Projects & Interviews
-- **CSDA:** Programming & DSA, Core CS, Mathematics & Statistics, Analytics & BI, ML & Predictive Modelling, and Projects & Interviews
-- **MTech:** Advanced Programming, Advanced DSA, Advanced CS, System Design, Specialisation, Research Methods, and Research Interviews
-- **BBA:** Fundamentals, Marketing, Finance, HR, Operations, Digital Tools, and Case Interviews
-- **MBA:** Strategy, Marketing, Finance, Strategic HRM, Operations & Supply Chain, Analytics, Entrepreneurship, and Consulting
-
-## Question Bank
-
-The supplied question bank contains **440 questions** across **43 modules** and **6 programme records**. Module question sets are shuffled by the quiz API. Correct answers and explanations are not included in the initial quiz response; submitted answers are validated server-side.
-
-## Technology Stack
-
-| Area | Technology |
+| Category | Included programmes |
 |---|---|
-| Framework | Next.js 16 with the App Router |
-| UI | React 19, TypeScript, Tailwind CSS 4 |
-| Components | Radix UI and local shared UI components |
-| Database | SQLite through Prisma ORM 6 |
-| PDF | `pdf-lib`, `@pdf-lib/fontkit` and bundled Inter fonts |
-| Package lockfiles | Bun lockfile (`bun.lock`) |
+| Common Placement Quiz | All programmes |
+| Technical Quiz | AICS, CSDA and MTech |
+| Management Quiz | BBA and MBA |
 
-## Frontend Architecture
+### Supported programmes
 
-The client application is centred in `src/components/quiz/quiz-app.tsx`. It manages the home, programme selection, module selection, quiz and results views. The shared UI components are in `src/components/ui/`.
+- **AICS:** BS in Artificial Intelligence & Cyber Security
+- **CSDA:** BS in Computer Science & Data Analytics
+- **MTech:** Master of Technology
+- **BBA:** Bachelor of Business Administration
+- **MBA:** Master of Business Administration
 
-Styling is defined through `src/app/globals.css`, Tailwind configuration and component-level utility classes.
+The Common category is shared across these programmes. There are 43 modules and 440 questions in the supplied bank. Question data is maintained in `src/data/questions/`.
 
-## Backend Architecture
+## Technology
 
-The backend uses Next.js App Router API routes:
+- Next.js 16 App Router, statically exported
+- React 19 and TypeScript
+- Tailwind CSS 4 and the existing shared UI components
+- `pdf-lib` and `@pdf-lib/fontkit` for build-time PDF generation
+- Node.js, npm and GitHub Actions for builds and deployment
 
-| Endpoint | Method | Purpose |
-|---|---|---|
-| `/api/meta` | GET | Returns programme and module metadata |
-| `/api/quiz` | GET | Loads a shuffled module quiz without correct-answer data |
-| `/api/quiz/submit` | POST | Grades the submitted quiz attempt |
-| `/api/pdf` | GET | Generates a category question-bank PDF |
+## Client-side quiz and PDFs
 
-The database client is defined in `src/lib/db.ts`.
+The quiz reads local TypeScript question-bank modules directly in the browser bundle. Question order and answer options are shuffled locally, and scoring/review are computed in the browser. The static site does not use Prisma, a database, API routes or external backend services.
 
-## Database Architecture
+The existing PDF layout and bundled Inter fonts are used by `scripts/generate-pdfs.ts` to create:
 
-The Prisma schema is in `prisma/schema.prisma`. It defines:
+- `public/downloads/Career-Catalyst-Common-Placement-Question-Bank.pdf`
+- `public/downloads/Career-Catalyst-Technical-Placement-Question-Bank.pdf`
+- `public/downloads/Career-Catalyst-Management-Placement-Question-Bank.pdf`
 
-- `Programme`
-- `Module`
-- `Question`
-- `QuizAttempt`
-- `AttemptAnswer`
+The homepage download buttons point directly to those static files.
 
-The default local datasource is SQLite:
-
-```env
-DATABASE_URL="file:../db/custom.db"
-```
-
-The value is relative to `prisma/schema.prisma`. `src/lib/db-url.ts` normalises relative paths for development and standalone production execution.
-
-## PDF Generation
-
-Server-side PDF generation is implemented in `src/lib/pdf/quiz-pdf.ts`. The `/api/pdf` route builds PDFs for `common`, `technical` and `management`, using database records and bundled fonts from `src/lib/pdf/fonts/`.
-
-Next.js standalone output tracing includes the font assets.
-
-## Project Folder Structure
+## Project structure
 
 ```text
-Placement-Preparation-Website/
-├── db/                         # Local SQLite database directory
-├── prisma/
-│   └── schema.prisma           # Prisma data model
-├── public/                     # Public images and icons
-├── scripts/
-│   ├── seed.ts                 # Rebuilds seeded question records
-│   ├── validate-bank.ts        # Question-bank validation
-│   └── copy-standalone-assets.mjs
+.
+├── .github/workflows/deploy.yml  # Build and deploy to GitHub Pages
+├── public/                       # Site assets and generated PDF downloads
+├── scripts/generate-pdfs.ts      # Generates the three category PDFs
 ├── src/
-│   ├── app/
-│   │   ├── api/                # Next.js API routes
-│   │   ├── globals.css
-│   │   ├── layout.tsx
-│   │   └── page.tsx
-│   ├── components/quiz/        # Quiz feature components
-│   ├── components/ui/          # Shared UI components
-│   ├── data/questions/         # Programme and question-bank source
+│   ├── app/                      # Next.js page, layout and global styles
+│   ├── components/quiz/          # Existing quiz and result views
+│   ├── components/ui/            # Shared UI components
+│   ├── data/questions/           # All programmes, modules and question data
 │   └── lib/
-│       ├── pdf/                # PDF generator and fonts
-│       ├── db.ts
-│       ├── db-url.ts
-│       └── api.ts
-├── .env.example
-├── .gitignore
-├── bun.lock
-├── next.config.ts
+│       ├── pdf/                  # Existing PDF layout and Inter fonts
+│       ├── static-download.ts    # Repository-relative PDF links
+│       └── static-quiz.ts        # Local metadata, quiz and scoring functions
+├── next.config.ts                # Static export and repository base path
 ├── package.json
 └── README.md
 ```
 
-## Installation Requirements
+## Requirements and local installation
 
-- Node.js 20.9 or newer
-- npm or Bun
-- Git
-
-## Local Setup
+- Node.js 22 (used by the GitHub Actions workflow)
+- npm
 
 ```bash
-cd Placement-Preparation-Website
-npm install
-```
-
-When Bun is available, the included lockfile can be used instead:
-
-```bash
-bun install --frozen-lockfile
-```
-
-Create a local environment file:
-
-```bash
-copy .env.example .env
-```
-
-PowerShell and Command Prompt both support the `.env.example` values through Prisma and Next.js. For a shell other than Windows Command Prompt, use `cp .env.example .env`.
-
-## Database Configuration
-
-The included `.env.example` contains the local SQLite configuration:
-
-```env
-DATABASE_URL="file:../db/custom.db"
-```
-
-Do not commit `.env`, `.env.local`, database credentials or private tokens.
-
-## Database Migration and Seeding
-
-Generate Prisma Client and create/update the local database:
-
-```bash
-npx prisma generate
-npx prisma db push
-```
-
-Seed all 440 questions:
-
-```bash
-npx tsx scripts/seed.ts
-```
-
-The seed script is idempotent and rebuilds question records in each module.
-
-The npm package scripts are available for equivalent setup:
-
-```bash
-npm run db:generate
-npm run db:push
-npm run db:seed
-```
-
-The existing `db:seed` script requires Bun to execute `scripts/seed.ts`.
-
-## Running the Development Server
-
-```bash
+npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Open [http://localhost:3000](http://localhost:3000).
 
-## Production Build
+## Build the static website
+
+The build command first generates the three PDFs, then produces Next.js static output in `out/`.
 
 ```bash
 npm run build
-npm run start
 ```
 
-The build creates Next.js standalone output and copies public/static assets into the standalone directory.
+For a local build that mirrors this repository's GitHub Pages project path, use PowerShell:
 
-## Deployment
-
-This is a full-stack Next.js application and GitHub Pages is not suitable for the API routes or database.
-
-For a Vercel deployment:
-
-1. Import the GitHub repository.
-2. Select Next.js as the framework preset.
-3. Use `npm install` or `npm run build` as appropriate for the Vercel project.
-4. Configure `DATABASE_URL` in project environment variables.
-5. Use a persistent production database.
-6. Build and test `/api/meta`, `/api/quiz`, `/api/quiz/submit` and `/api/pdf`.
-
-### SQLite and Serverless Deployment
-
-The current Prisma provider is SQLite. A local `file:../db/custom.db` database is suitable for local or persistent single-instance hosting, but it is not suitable as durable Vercel serverless storage: serverless filesystems may be ephemeral and are not shared between executions.
-
-Deploying to Vercel therefore requires either persistent infrastructure or a Prisma database-provider migration. This project must not silently replace SQLite or remove the question bank. Switching providers and credentials requires an explicit maintenance decision and database migration.
-
-## GitHub Repository Information
-
-Repository name:
-
-```text
-Placement-Preparation-Website
+```powershell
+$env:NEXT_PUBLIC_BASE_PATH = "/Placement-Preparation-Website"
+npm run build
 ```
 
-Project description:
+The deployed GitHub Actions build sets the base path automatically from the repository name. No application environment variables are required.
 
-```text
-A full-stack placement preparation platform featuring Common, Technical and Management quizzes for multiple academic programmes.
-```
+## GitHub Pages deployment
 
-## Future Maintenance and Contribution
+The workflow at `.github/workflows/deploy.yml` runs on pushes to `main` and manual dispatch. It installs npm dependencies, generates the PDFs, builds the static export, uploads `out/`, and deploys with the official GitHub Pages Actions.
 
-- Keep question-bank changes in `src/data/questions/`
-- Re-run the seed script after adding or changing questions
-- Validate the question-bank structure before committing changes
-- Keep API response types aligned with `src/lib/types.ts`
-- Preserve server-side validation; do not return correct answers before submission
-- Test quiz navigation, scoring, answer review and PDF downloads after UI or API changes
-- Review database migrations and provider changes before deployment
-- Never commit `.env`, database files or credentials
+Repository: [https://github.com/dheeraj-code77/Placement-Preparation-Website](https://github.com/dheeraj-code77/Placement-Preparation-Website)
 
-## Credits and Acknowledgements
+Live site: [https://dheeraj-code77.github.io/Placement-Preparation-Website/](https://dheeraj-code77.github.io/Placement-Preparation-Website/)
 
-Developed for **Career Catalyst, Disha Placement Cell, Student Technical Council, IIT Patna**. The existing Career Catalyst branding, programme content, quiz data and PDF presentation should be preserved when maintaining the application.
+To enable deployment, open **Repository Settings → Pages**, then set **Build and deployment → Source** to **GitHub Actions**. The workflow needs repository **Actions** to be enabled.
+
+## Maintenance
+
+- Add or update questions in the matching files under `src/data/questions/`.
+- Keep question modules/programmes in `src/data/questions/programmes.ts`.
+- Run `npm run build` after question changes; all three PDFs are regenerated from the same source bank.
+- Run `npm run validate:bank` to check question counts, answer options, explanations and difficulty distribution.
+- Keep quiz scoring and review behavior in `src/lib/static-quiz.ts`.
+- Do not commit environment secrets, `node_modules`, or generated build output.
+
+## Credits
+
+For Career Catalyst, Disha Placement Cell, Student Technical Council, IIT Patna. Existing project branding, visual design, question bank, explanations and PDF styling are retained.

@@ -1,4 +1,4 @@
-/** Client-facing DTO contracts shared by the quiz UI and the API routes. */
+/** Shared data contracts for the static quiz UI. */
 
 export type Category = "common" | "technical" | "management"
 

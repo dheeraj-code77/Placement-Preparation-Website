@@ -3,7 +3,7 @@
  *
  * Part files (common-a.ts, aics-b.ts, mtech-a.ts, ...) each export a
  * `modules: SeedModule[]` array; programmes.ts assembles them into
- * `SeedProgramme` entries that the seed script loads into SQLite.
+ * `SeedProgramme` entries used by the static quiz and PDF build.
  */
 
 export type Difficulty = "INTERMEDIATE" | "ADVANCED" | "EXPERT"
